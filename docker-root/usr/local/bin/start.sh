@@ -142,6 +142,14 @@ init_vpn_config() {
 		}
 		## 容器退出时将配置文件同步回 /root/conf。感谢 @Einskai 的点子
 		trap "sync_ec2volume; exit;" SIGINT SIGQUIT SIGSTOP SIGTSTP SIGTERM
+	elif [ "ATRUST" = "$_VPN_TYPE" ]; then
+		ATRUST_CONF=/usr/share/sangfor/.aTrust
+		mkdir -p ~/aTrust-conf "$ATRUST_CONF"
+		cp -a ~/aTrust-conf/. "$ATRUST_CONF"/ 2>/dev/null
+		sync_atrust2volume() {
+			cp -a "$ATRUST_CONF"/. ~/aTrust-conf/ 2>/dev/null
+		}
+		trap "sync_atrust2volume; exit;" SIGINT SIGQUIT SIGSTOP SIGTSTP SIGTERM
 	else
 		trap "exit;" SIGINT SIGQUIT SIGSTOP SIGTSTP SIGTERM
 	fi
@@ -226,4 +234,7 @@ wait $!
 
 if [ "EC_GUI" = "$_VPN_TYPE" ]; then
 	sync_ec2volume
+fi
+if [ "ATRUST" = "$_VPN_TYPE" ]; then
+        sync_atrust2volume
 fi

@@ -1,6 +1,7 @@
-FROM debian:bookworm-slim
+ARG BASE_IMAGE=debian:bookworm-slim
+FROM $BASE_IMAGE
 
-ARG ANDROID_PATCH MIRROR_URL=http://ftp.cn.debian.org/debian/ EC_HOST VPN_TYPE=EC_GUI http_proxy https_proxy CHROMIUM
+ARG ANDROID_PATCH MIRROR_URL SECURITY_MIRROR_URL EC_HOST VPN_TYPE=EC_GUI http_proxy https_proxy CHROMIUM
 
 COPY ["./build-scripts/config-apt.sh", "./build-scripts/get-echost-names.sh",  "./build-scripts/add-qemu.sh", \
       "/tmp/build-scripts/"]
@@ -10,7 +11,7 @@ RUN . /tmp/build-scripts/config-apt.sh && \
     . /tmp/build-scripts/add-qemu.sh && \
     apt-get update && \
     if [ "ATRUST" = "$VPN_TYPE" ]; then \
-        extra_pkgs="libssl1.1 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libqt5x11extras5 procps \
+        extra_pkgs="libatk-bridge2.0-0 libgtk-3-0 libgbm1 libqt5x11extras5 procps \
                     libqt5core5a libqt5network5 libqt5widgets5 libldap-2.4-2 stalonetray libproxy1v5"; \
     else \
         extra_pkgs="libgtk2.0-0 libdbus-glib-1-2 libgconf-2-4 libnspr4:$EC_HOST libnss3:$EC_HOST"; \
@@ -20,10 +21,13 @@ RUN . /tmp/build-scripts/config-apt.sh && \
         dante-server tigervnc-standalone-server tigervnc-tools psmisc flwm x11-utils \
         busybox libssl-dev iproute2 tinyproxy-bin libxss1 ca-certificates \
         fonts-wqy-microhei socat wget $qemu_pkgs $extra_pkgs && \
-    if [ -n "$CHROMIUM" ]; then \
-        apt-get install -y --no-install-recommends --no-install-suggests chromium; \
-    fi && \
     rm -rf /var/lib/apt/lists/*
+
+RUN if [ -n "$CHROMIUM" ]; then \
+        apt-get update && \
+        apt-get install -y --no-install-recommends --no-install-suggests chromium && \
+        rm -rf /var/lib/apt/lists/*; \
+    fi
 
 RUN groupadd -r socks && useradd -r -g socks socks
 

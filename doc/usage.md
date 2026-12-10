@@ -134,7 +134,7 @@ ip rule add iif lo table 3
 
 只需要用 `-v` 参数将宿主机的目录挂载到容器的 `/root`。
 
-如 `-v $HOME/.ecdata:/root`。
+如 EasyConnect 用 `-v $HOME/.ecdata:/root`，aTrust 用 `-v $HOME/.atrust-data:/root`。
 
 ### web 登录
 

@@ -1,6 +1,7 @@
-FROM debian:bookworm-slim AS build
+ARG BASE_IMAGE=debian:bookworm-slim
+FROM $BASE_IMAGE AS build
 
-ARG ANDROID_PATCH BUILD_ENV=local MIRROR_URL=http://ftp.cn.debian.org/debian/ EC_HOST http_proxy https_proxy
+ARG ANDROID_PATCH BUILD_ENV=local MIRROR_URL SECURITY_MIRROR_URL EC_HOST http_proxy https_proxy
 
 COPY ["./build-scripts/config-apt.sh", "./build-scripts/get-echost-names.sh", "/tmp/build-scripts/"]
 

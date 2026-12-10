@@ -12,10 +12,12 @@ Pin-Priority: 1
 Package: qemu-user
 Pin: release n=trixie
 Pin-Priority: 990" > /etc/apt/preferences.d/qemu &&
-echo "deb $MIRROR_URL trixie main
-deb $MIRROR_URL $VERSION_CODENAME main
-deb http://deb.debian.org/debian-security $VERSION_CODENAME-security main
-deb $MIRROR_URL bullseye main
-deb http://deb.debian.org/debian-security bullseye-security main
+# MIRROR_URL / SECURITY_MIRROR_URL 留空时回落到官方源
+mirror_url="${MIRROR_URL:-http://deb.debian.org/debian/}"
+security_mirror_url="${SECURITY_MIRROR_URL:-http://deb.debian.org/debian-security/}" &&
+echo "deb $mirror_url trixie main
+deb $mirror_url $VERSION_CODENAME main
+deb $security_mirror_url $VERSION_CODENAME-security main
+deb $mirror_url bullseye main
 " > /etc/apt/sources.list &&
 rm -rf /etc/apt/sources.list.d
