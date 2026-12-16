@@ -1,4 +1,6 @@
 ARG BASE_IMAGE=debian:bookworm-slim
+ARG BUILD_IMAGE=hagb/docker-easyconnect:build
+FROM ${BUILD_IMAGE} AS builddeps
 FROM $BASE_IMAGE
 
 ARG ANDROID_PATCH MIRROR_URL SECURITY_MIRROR_URL EC_HOST VPN_TYPE=EC_GUI http_proxy https_proxy CHROMIUM
@@ -41,7 +43,7 @@ RUN /tmp/build-scripts/install-vpn-gui.sh
 
 COPY ./docker-root /
 
-COPY --from=hagb/docker-easyconnect:build /results/fake-hwaddr/ /results/fake-getlogin/ /results/tinyproxy-ws/ /results/novnc/ /
+COPY --from=builddeps /results/fake-hwaddr/ /results/fake-getlogin/ /results/tinyproxy-ws/ /results/novnc/ /
 
 #ENV TYPE="" PASSWORD="" LOOP=""
 #ENV DISPLAY
