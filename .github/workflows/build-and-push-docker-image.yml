@@ -103,12 +103,15 @@ jobs:
           - ec-vncless-767
           - atrust
           - atrust-vncless
+          - atrust-autologin
           - cli
         exclude:
           - arch: i386
             variant: atrust
           - arch: i386
             variant: atrust-vncless
+          - arch: i386
+            variant: atrust-autologin
           - arch: arm64
             variant: cli
           - arch: i386
@@ -159,6 +162,7 @@ jobs:
         esac
 
         argsf=
+        auto_login=
         case "$VARIANT" in
           ec-763)
             image="$EC_IMAGE"; dockerfile=Dockerfile
@@ -178,6 +182,10 @@ jobs:
           atrust-vncless)
             image="$ATRUST_IMAGE"; dockerfile=Dockerfile.vncless
             argsf="build-args/atrust-$ARCH.txt"; tag=$(to-tag $prefix vncless $ARCH) ;;
+          atrust-autologin)
+            image="$ATRUST_IMAGE"; dockerfile=Dockerfile
+            argsf="build-args/atrust-$ARCH.txt"; tag=$(to-tag $prefix autologin $ARCH)
+            auto_login=1 ;;
           cli)
             image="$EC_IMAGE"; dockerfile=Dockerfile.cli
             tag=$(to-tag $prefix cli) ;;
@@ -193,6 +201,9 @@ jobs:
         echo "BUILD_IMAGE=$EC_IMAGE:build-${GITHUB_RUN_ID}-$ARCH" > "$argsfile"
         if [ -n "$argsf" ]; then
           tr ' ' '\n' < "$argsf" | grep '=' >> "$argsfile"
+        fi
+        if [ "$auto_login" = 1 ]; then
+          echo AUTO_LOGIN=1 >> "$argsfile"
         fi
 
         {
@@ -295,3 +306,4 @@ jobs:
 
         merge "$ATRUST_IMAGE" "$prefix"
         merge "$ATRUST_IMAGE" "$prefix" vncless
+        merge "$ATRUST_IMAGE" "$prefix" autologin
