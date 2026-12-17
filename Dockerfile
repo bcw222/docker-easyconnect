@@ -3,7 +3,7 @@ ARG BUILD_IMAGE=hagb/docker-easyconnect:build
 FROM ${BUILD_IMAGE} AS builddeps
 FROM $BASE_IMAGE
 
-ARG ANDROID_PATCH MIRROR_URL SECURITY_MIRROR_URL EC_HOST VPN_TYPE=EC_GUI http_proxy https_proxy CHROMIUM
+ARG ANDROID_PATCH MIRROR_URL SECURITY_MIRROR_URL EC_HOST VPN_TYPE=EC_GUI http_proxy https_proxy CHROMIUM AUTO_LOGIN
 
 COPY ["./build-scripts/config-apt.sh", "./build-scripts/get-echost-names.sh",  "./build-scripts/add-qemu.sh", \
       "/tmp/build-scripts/"]
@@ -25,9 +25,23 @@ RUN . /tmp/build-scripts/config-apt.sh && \
         fonts-wqy-microhei socat wget $qemu_pkgs $extra_pkgs && \
     rm -rf /var/lib/apt/lists/*
 
-RUN if [ -n "$CHROMIUM" ]; then \
+RUN if [ -n "$CHROMIUM" -o -n "$AUTO_LOGIN" ]; then \
         apt-get update && \
         apt-get install -y --no-install-recommends --no-install-suggests chromium && \
+        rm -rf /var/lib/apt/lists/*; \
+    fi
+
+ARG PIP_INDEX_URL
+
+RUN if [ -n "$AUTO_LOGIN" ]; then \
+        apt-get update && \
+        apt-get install -y --no-install-recommends --no-install-suggests python3 python3-venv libatomic1 && \
+        python3 -m venv /opt/auto-login/venv && \
+        if [ -n "$PIP_INDEX_URL" ]; then \
+            /opt/auto-login/venv/bin/pip install --no-cache-dir -i "$PIP_INDEX_URL" playwright; \
+        else \
+            /opt/auto-login/venv/bin/pip install --no-cache-dir playwright; \
+        fi && \
         rm -rf /var/lib/apt/lists/*; \
     fi
 

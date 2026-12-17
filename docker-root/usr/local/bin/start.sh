@@ -229,8 +229,17 @@ init_vpn_config
 wait
 
 [ -n "$EXIT" ] && export MAX_RETRY=0
-start-sangfor.sh &
-wait $!
+start-sangfor.sh > /root/sangfor.log 2>&1 &
+SANGFOR_PID=$!
+
+# 设置了 EC_USER 与 EC_PASS 时在前台运行自动登录脚本。
+# 可直接在终端输入短信验证码；
+# 无 TTY 时脚本回退到 /root/sms-code 文件轮询。
+if [ -x /usr/local/bin/auto-login-sdu.py ] && [ -n "$EC_USER" ] && [ -n "$EC_PASS" ] ; then
+	/opt/auto-login/venv/bin/python /usr/local/bin/auto-login-sdu.py 2>&1 | tee /root/auto-login.log
+fi
+
+wait $SANGFOR_PID
 
 if [ "EC_GUI" = "$_VPN_TYPE" ]; then
 	sync_ec2volume

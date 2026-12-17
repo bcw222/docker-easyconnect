@@ -118,6 +118,38 @@ ip rule add iif lo table 3
 
 处理成将链接（追加）写入`/root/open-urls`，如果设置了 `URLWIN` 环境变量为非空值，还会弹出一个包含链接的文本框。
 
+### SDU 统一认证自动登录（仅限图形界面版）
+
+镜像以 `--build-arg AUTO_LOGIN=1` 构建后（见 [build.md](build.md)），运行容器时设置 `-e EC_USER=学号 -e EC_PASS=密码`，容器启动后会自动打开山东大学统一认证页面，用 chromium 填写用户名密码，并在需要时完成短信二次认证与 aTrust 设备绑定，最终建立 VPN 隧道。
+
+- 不需要预先在 aTrust 客户端中填写门户地址：登录页会把地址交给本地客户端。
+- 浏览器默认以 headful 方式运行，可在 VNC 中观察和接管；设 `-e AUTO_LOGIN_SDU_HEADLESS=1` 改为无头。
+- 也可由 VPN 前端弹出的浏览器链接触发（`xdg-open` / `open_browser.sh` 钩子），此时只处理 `AUTO_LOGIN_SDU_DOMAINS` 内的域名，其它链接仍按原逻辑写入 `/root/open-urls`。
+- 短信验证码支持两种输入方式：容器以 `-it` 运行且有待认证步骤时，直接在终端输入；否则轮询 `/root/sms-code`（如 `docker exec -it 容器名 sh -c 'echo 123456 > /root/sms-code'`）。
+- 登录态保存在 `/root/.auto-login/sdu`（chromium 持久化 profile），勾选「信任此设备」后同一 profile 可免验证码；挂载 `/root` 即自动持久化。脚本启动时会清理上次被强杀遗留的 `SingletonLock` 等锁文件。
+- 运行日志同时输出到容器标准输出并写入 `/root/auto-login.log`。
+- 设备数已达 aTrust 上限时会打印日志并停止重试，需先解绑旧设备（可通过 vnc 手动操作）；可用 `AUTO_LOGIN_SDU_ATRUST_LOG_DIR` 指向客户端日志目录，用于判断隧道是否已建立。
+
+相关环境变量：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `AUTO_LOGIN_SDU_DOMAINS` | `vpn.sdu.edu.cn,sdu.edu.cn` | 处理哪些域名的链接 |
+| `AUTO_LOGIN_SDU_URL` | `https://vpn.sdu.edu.cn/passport/v1/public/casLogin?lang=zh` | 主动登录时的目标地址 |
+| `AUTO_LOGIN_SDU_LANG` | `zh` | 补全到登录链接的 `lang` 参数 |
+| `AUTO_LOGIN_SDU_HEADLESS` | `0` | 设为 `1` 时无头运行 |
+| `AUTO_LOGIN_SDU_DEBUG` | 空 | 设为 `1` 时输出请求/导航调试日志 |
+| `AUTO_LOGIN_SDU_SHOT` | 空 | 设为 `1` 时失败截图 |
+| `AUTO_LOGIN_SDU_SHOT_DIR` | `/root` | 截图目录 |
+| `AUTO_LOGIN_SDU_PROFILE` | `/root/.auto-login/sdu` | 浏览器持久化 profile 目录 |
+| `AUTO_LOGIN_SDU_SMS_FILE` | `/root/sms-code` | 非交互模式下的验证码文件 |
+| `AUTO_LOGIN_SDU_CHROMIUM` | `/usr/bin/chromium` | 浏览器路径 |
+| `AUTO_LOGIN_SDU_WAIT` | `600` | 等待登录结果的上限（秒） |
+| `AUTO_LOGIN_SDU_HANDOFF_WAIT` | `60` | 登录成功后等待客户端交接的兜底时长（秒），隧道建立或进入应用中心即提前结束 |
+| `AUTO_LOGIN_SDU_ATRUST_LOG_DIR` | `/root/.aTrust/logs` | aTrust 客户端日志目录，用于判断隧道是否已建立 |
+| `AUTO_LOGIN_SDU_DISPLAY` | `:1` | headful 模式使用的 X display |
+| `AUTO_LOGIN_SDU_ERR_MSG` | `#errormsg2, #errormsg` | 错误提示元素选择器 |
+
 ### X11 socket（仅限图形界面版）
 
 可以直接使用宿主机的界面来显示前端。

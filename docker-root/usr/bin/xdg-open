@@ -2,3 +2,5 @@
 printf '%s\n' "$*" >> /root/open-urls
 ([ -n "$URLWIN" ] && xmessage -buttons Copy:0,Close:1 "$*" && ( printf %s "$*" | xclip -i -selection clipboard )
 )&
+[ -x /usr/local/bin/auto-login-sdu.py ] && [ -n "$EC_USER" ] && [ -n "$EC_PASS" ] && \
+	/opt/auto-login/venv/bin/python /usr/local/bin/auto-login-sdu.py "$*" > /root/auto-login.log 2>&1 &

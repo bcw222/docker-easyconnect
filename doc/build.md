@@ -23,11 +23,13 @@
 - `EC_CLI_URL`（仅适用于命令行版）: [@shmilee](https://github.com/shmilee) 提供的命令行 `7.6.8` 版 deb 包的下载地址，默认为 `https://github.com/shmilee/scripts/releases/download/v0.0.1/easyconn_7.6.8.2-ubuntu_amd64.deb`
 - `MIRROR_URL`: Debian 镜像站
 - `SECURITY_MIRROR_URL`: Debian 安全镜像站
+- `PIP_INDEX_URL`: pip 镜像站；仅在 `AUTO_LOGIN` 非空时使用
 - `USE_EC_ELECTRON`（仅适用于图形界面版）: 默认为空，是否使用来自 EasyConnect 的 electron，不为空时使用来自 EasyConnect 的 electron.
 - `VPN_DEB_PATH`（仅适用于图形界面版）: 默认为空。非空时表示 `VPN_URL` 是一个 zip 包的地址（见<https://github.com/Hagb/docker-easyconnect/issues/25#issuecomment-1233369467>），而 `VPN_DEB_PATH` 则是 zip 包中的 deb 包的路径。
 - `http_proxy`: 默认为空，不为空时 http 协议的连接走该代理，注意若代理 ip 为本机 `127.0.0.1` 时，需要在 build 命令后加上参数 `--network host` 。
 - `https_proxy`: 同上，不为空时 https 协议走该代理。
 - `CHROMIUM`: 默认为空，不为空时，将安装 chromium，用于 web 认证。
+- `AUTO_LOGIN`: 默认为空，不为空时，将安装 chromium 与 python3 + [playwright](https://playwright.dev/python/)，用于 SDU 统一认证的自动登录（见 [usage.md](usage.md#sdu-统一认证自动登录)）。
 - **`VPN_TYPE`**：默认为 `EC_GUI`。构建 aTrust 镜像时，需要将该参数设为 `ATRUST`。
 - **`VPN_URL`**（仅适用于图形界面版）: EasyConnect 的 deb 包下载地址（`VPN_DEB_PATH` 非空时则是包含 deb 包的 zip 包下载地址），各版本的下载地址可见于 [../build-args/](../build-args/)。
 
@@ -53,6 +55,7 @@
 ```bash
 --build-arg MIRROR_URL=http://ftp.cn.debian.org/debian/ \
 --build-arg SECURITY_MIRROR_URL=http://ftp.cn.debian.org/debian-security/ \
+--build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple/
 ```
 
 这些参数需要在 `Dockerfile.build` 和 `Dockerfile`（或对应的 `Dockerfile.cli` / `Dockerfile.vncless`）两次构建中都传入。
@@ -95,4 +98,26 @@ docker image build --network host $(cat build-args/atrust-arm64.txt) --build-arg
 docker image build --network host $(cat build-args/atrust-arm64.txt) --build-arg http_proxy=${http_proxy} --build-arg https_proxy=${https_proxy} --build-arg CHROMIUM=1 --build-arg MIRROR_URL="http://ftp.cn.debian.org/debian/" --build-arg SECURITY_MIRROR_URL="http://ftp.cn.debian.org/debian-security/" -f Dockerfile -t hagb/docker-atrust:chromium .
 ```
 
+### 构建带自动登录的 VNC 镜像（aTrust，SDU）
+
+(使用本机代理与国内镜像源，以 aTrust arm64 为例)
+
+```bash
+git clone https://github.com/hagb/docker-easyconnect.git
+cd docker-easyconnect
+
+docker image build --network host $(cat build-args/atrust-arm64.txt) \
+  --build-arg MIRROR_URL=http://ftp.cn.debian.org/debian/ \
+  --build-arg SECURITY_MIRROR_URL=http://ftp.cn.debian.org/debian-security/ \
+  --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple/ \
+  -f Dockerfile.build -t hagb/docker-easyconnect:build .
+
+docker image build --network host $(cat build-args/atrust-arm64.txt) \
+  --build-arg MIRROR_URL=http://ftp.cn.debian.org/debian/ \
+  --build-arg SECURITY_MIRROR_URL=http://ftp.cn.debian.org/debian-security/ \
+  --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple/ \
+  --build-arg AUTO_LOGIN=1 -f Dockerfile -t docker-atrust:autologin .
+```
+
+若无法从 Docker Hub 拉取基础镜像，可指定 `--build-arg BASE_IMAGE=<debian 基础镜像>`。
 
