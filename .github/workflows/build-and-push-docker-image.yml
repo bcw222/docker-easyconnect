@@ -90,7 +90,7 @@ jobs:
 
   image:
     needs: plan
-    if: needs.plan.result == 'success' && needs.plan.outputs.archs != '[]'
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.archs != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -229,6 +229,7 @@ jobs:
 
   manifest:
     needs: image
+    if: ${{ !cancelled() && needs.image.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
