@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [mips64le, arm64, i386, amd64]
+        arch: [arm64, i386, amd64]
     steps:
     - uses: actions/checkout@v4
 
@@ -75,7 +75,7 @@ jobs:
       shell: bash
       run: |
         archs=()
-        for a in mips64le arm64 i386 amd64; do
+        for a in arm64 i386 amd64; do
           if docker buildx imagetools inspect "$EC_IMAGE:build-${GITHUB_RUN_ID}-$a" >/dev/null 2>&1; then
             archs+=("\"$a\"")
           fi
@@ -105,16 +105,10 @@ jobs:
           - atrust-vncless
           - cli
         exclude:
-          - arch: mips64le
-            variant: atrust
           - arch: i386
             variant: atrust
-          - arch: mips64le
-            variant: atrust-vncless
           - arch: i386
             variant: atrust-vncless
-          - arch: mips64le
-            variant: cli
           - arch: arm64
             variant: cli
           - arch: i386
@@ -265,7 +259,7 @@ jobs:
           *) prefix="$branch" ;;
         esac
 
-        archs="mips64le arm64 i386 amd64"
+        archs="arm64 i386 amd64"
 
         # merge <image> <tag parts...>: 只合并确实存在的 arch 镜像
         merge() {

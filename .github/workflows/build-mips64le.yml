@@ -1,0 +1,138 @@
+name: Build And Push mips64le Docker Image
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  EC_IMAGE: ghcr.io/${{ github.repository }}
+  BASE_IMAGE: mips64le/debian:bookworm
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: docker/setup-qemu-action@v3
+
+    - uses: docker/setup-buildx-action@v3
+
+    - name: Login to GHCR
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push base image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: Dockerfile.build
+        platforms: linux/mips64le
+        build-args: |
+          BUILD_ENV=actions
+          BASE_IMAGE=${{ env.BASE_IMAGE }}
+        tags: ${{ env.EC_IMAGE }}:build-${{ github.run_id }}-mips64le
+        provenance: false
+        cache-from: type=gha,scope=base-mips64le
+        cache-to: type=gha,mode=max,scope=base-mips64le
+        push: true
+
+  image:
+    needs: base
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - ec-763
+          - ec-767
+          - ec-vncless-763
+          - ec-vncless-767
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: docker/setup-qemu-action@v3
+
+    - uses: docker/setup-buildx-action@v3
+
+    - name: Login to GHCR
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Resolve variant
+      id: v
+      shell: bash
+      env:
+        VARIANT: ${{ matrix.variant }}
+      run: |
+        to-tag() {
+          tag=
+          for p in "$@"; do
+            [ -n "$p" ] || continue
+            tag="${tag:+$tag-}$p"
+          done
+          if [ -n "$tag" ]; then
+            printf %s "$tag"
+          else
+            echo latest
+          fi
+        }
+        branch="$(git branch --show-current)"
+        case "$branch" in
+          master) prefix= ;;
+          develop) prefix=dev ;;
+          *) prefix="$branch" ;;
+        esac
+
+        case "$VARIANT" in
+          ec-763)
+            dockerfile=Dockerfile
+            argsf="build-args/7.6.3-mips64le.txt"; tag=$(to-tag $prefix 7.6.3 mips64le) ;;
+          ec-767)
+            dockerfile=Dockerfile
+            argsf="build-args/7.6.7-mips64le.txt"; tag=$(to-tag $prefix 7.6.7 mips64le) ;;
+          ec-vncless-763)
+            dockerfile=Dockerfile.vncless
+            argsf="build-args/7.6.3-mips64le.txt"; tag=$(to-tag $prefix vncless 7.6.3 mips64le) ;;
+          ec-vncless-767)
+            dockerfile=Dockerfile.vncless
+            argsf="build-args/7.6.7-mips64le.txt"; tag=$(to-tag $prefix vncless 7.6.7 mips64le) ;;
+        esac
+
+        argsfile="$RUNNER_TEMP/buildargs.txt"
+        {
+          echo "BUILD_IMAGE=$EC_IMAGE:build-${GITHUB_RUN_ID}-mips64le"
+          echo "BASE_IMAGE=$BASE_IMAGE"
+          tr ' ' '\n' < "$argsf" | grep '='
+        } > "$argsfile"
+
+        {
+          echo "tag=$tag"
+          echo "dockerfile=$dockerfile"
+          echo 'args<<GHAEOF'
+          cat "$argsfile"
+          echo GHAEOF
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Build and push image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: ${{ steps.v.outputs.dockerfile }}
+        platforms: linux/mips64le
+        build-args: |
+          BUILD_ENV=actions
+          ${{ steps.v.outputs.args }}
+        tags: ${{ env.EC_IMAGE }}:${{ steps.v.outputs.tag }}
+        provenance: false
+        cache-from: type=gha,scope=mips64le-${{ matrix.variant }}
+        cache-to: type=gha,mode=max,scope=mips64le-${{ matrix.variant }}
+        push: true
